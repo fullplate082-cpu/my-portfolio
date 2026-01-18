@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiwasak Huayhong - Portfolio</title>
+    
+    <!-- 1. นำเข้า Tailwind CSS สำหรับความสวยงาม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. ตั้งค่า Import Map ให้ Browser รู้จัก React และ Lucide Icons -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.300.0?external=react"
+        }
+    }
+    </script>
+
+    <!-- 3. นำเข้า Babel เพื่อแปลงโค้ด React ให้ Browser เข้าใจ -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* ซ่อน Scrollbar แนวนอน */
+        body { overflow-x: hidden; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* เพิ่ม Pattern พื้นหลังแบบ Dot จางๆ */
+        .bg-dot-pattern {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <!-- 4. ส่วนของโค้ด React Application -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import ReactDOM from 'react-dom/client';
+        import { 
+            User, Code, Briefcase, Mail, FileText, Layout, 
+            Github, Linkedin, ExternalLink, Menu, X, 
+            ChevronRight, Lock, LogOut, Plus, Trash2, Edit,
+            BarChart, MessageSquare, Layers, MapPin, Download, CheckCircle,
+            Save, Eye, Image as ImageIcon, Calendar, Facebook,
+            ChevronLeft, Monitor, Smartphone, Globe, Video,
+            Server, Wifi, Camera, ShieldCheck
+        } from 'lucide-react';
+
+        // --- Helper Function: Extract YouTube ID ---
+        const getYoutubeId = (url) => {
+            if (!url) return null;
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        };
+
+        // --- Default Data (ข้อมูลตั้งต้น) ---
+        const DEFAULT_PROFILE = {
+            name: "ทิวาศักดิ์ ห้วยห้อง (Tiwasak)",
+            role: "IT Supervisor / IT Expert",
+            bio: "เป็นบุคลากรด้านไอทีที่มีประสบการณ์มากกว่า 10 ปี เชี่ยวชาญการบริหารจัดการระบบ Server, Network Infrastructure และ Security System มองหานวัตกรรมใหม่ๆ เพื่อนำมาปรับใช้กับการทํางานให้มีประสิทธิภาพ พร้อมทั้งพัฒนากระบวนการทำงานให้สะดวกและง่ายขึ้น",
+            email: "fullplate88@gmail.com",
+            line: "0935561741",
+            location: "Sriracha, Chonburi, Thailand",
+            facebook: "#",
+            github: "#",
+            linkedin: "#"
+        };
+
+        const EXPERIENCES = [
+            {
+                year: "ก.พ. 2025 - ปัจจุบัน",
+                role: "IT EXPERT",
+                company: "Ogawa Asia Co.,Ltd.",
+                details: "วางแผนและบริหารจัดการงานด้านระบบ IFS (ERP) และโครงการพัฒนาโปรแกรมภายในองค์กร นำเสนอ Solutions ด้านไอทีเพื่อลดต้นทุนและเวลา ดูแล Server และ CCTV"
+            },
+            {
+                year: "มี.ค. 2022 - ม.ค. 2025",
+                role: "IT Supervisor",
+                company: "PJC Parawood Chonburi Thailand",
+                details: "ดูแลระบบไอที Hardware/Software พัฒนาซอฟต์แวร์ด้วย C# และ VBA ออกแบบ Database MS SQL และทำ RPA เพื่อลดต้นทุน"
+            },
+            {
+                year: "ธ.ค. 2020 - ก.พ. 2022",
+                role: "IT Officer",
+                company: "P&M Enterprise Group",
+                details: "ดูแลระบบไอที CCTV และระบบไฟฟ้า ตรวจสอบและบำรุงรักษาอุปกรณ์ Hardware/Software ให้พร้อมใช้งาน"
+            },
+            {
+                year: "ธ.ค. 2018 - ธ.ค. 2020",
+                role: "PE",
+                company: "Blue Mobile International Co. Ltd.",
+                details: "วางแผนและตรวจสอบการทำงานของตู้ขายน้ำอัตโนมัติ จัดทำรายงานข้อผิดพลาดและสรุปผลการทำงานของทีมช่าง"
+            }
+        ];
+
+        // อัปเดต Skills
+        const SKILLS_DATA = [
+            { name: "IT Support & Service", level: 100 },
+            { name: "Server Admin (Windows/AD)", level: 85 },
+            { name: "Network Infrastructure (TCP/IP)", level: 85 },
+            { name: "CCTV & Security Systems", level: 80 },
+            { name: "Programmer (C#, VBA)", level: 80 }
+        ];
+
+        const INITIAL_PROJECTS = [
+            {
+                id: 1,
+                title: "Server & Network Overhaul",
+                category: "Infra",
+                description: "ปรับปรุงระบบ Network Infrastructure ภายในโรงงาน เดินสาย Fiber Optic และติดตั้งตู้ Rack ใหม่ พร้อม Config VLAN เพื่อแบ่งแยกแผนกและเพิ่มความปลอดภัยของข้อมูล",
+                techStack: "Cisco, VLAN, Fiber Optic, Windows Server",
+                gallery: [
+                    { url: "https://images.unsplash.com/photo-1558494949-ef526b0042a0?w=800&q=80", caption: "Server Room & Cabling" },
+                ],
+                link: "#",
+                github: "#"
+            },
+            {
+                id: 2,
+                title: "Smart CCTV Surveillance",
+                category: "Infra",
+                description: "ออกแบบและติดตั้งระบบกล้องวงจรปิด IP Camera ความละเอียดสูงครอบคลุมพื้นที่เสี่ยง พร้อมระบบบันทึก NVR และดูผ่านมือถือแบบ Real-time",
+                techStack: "IP Camera, NVR, Networking, Security",
+                gallery: [
+                    { url: "https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&q=80", caption: "CCTV Monitoring Center" },
+                ],
+                link: "#",
+                github: "#"
+            },
+            {
+                id: 3,
+                title: "ERP & Data Automation",
+                category: "System",
+                description: "พัฒนาระบบนำเข้าข้อมูลเข้าสู่ระบบ ERP (IFS) แบบอัตโนมัติเพื่อลดงาน Manual และบริหารจัดการ Workflow ที่เกี่ยวข้องกับระบบ Enterprise Resource Planning",
+                techStack: "IFS ERP, Automation, Data Import",
+                gallery: [
+                    { url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80", caption: "การจัดการข้อมูลองค์กร (Concept)" },
+                ],
+                link: "#",
+                github: "#"
+            },
+            {
+                id: 4,
+                title: "RPA for Cost Reduction",
+                category: "Automation",
+                description: "สร้างโซลูชัน RPA (Robotic Process Automation) และนำเสนอโครงการ Automation เพื่อช่วยลดต้นทุนการดำเนินงานของบริษัท",
+                techStack: "RPA, Automation Tools",
+                gallery: [
+                    { url: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?w=800&q=80", caption: "Automation Process" },
+                ],
+                link: "#",
+                github: "#"
+            },
+            {
+                id: 5,
+                title: "Production Counting App",
+                category: "Application",
+                description: "แอปพลิเคชันสำหรับตรวจสอบและบันทึกยอดการผลิต (Production Counting) แบบ Real-time ผ่านมือถือหรือแท็บเล็ต ช่วยลดการใช้กระดาษและเพิ่มความแม่นยำของข้อมูล",
+                techStack: "Flutter, API, SQL Server",
+                gallery: [
+                    { url: "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&q=80", caption: "Mobile Application Interface" },
+                ],
+                link: "#",
+                github: "#"
+            }
+        ];
+
+        const INITIAL_BLOGS = [
+            {
+                id: 1,
+                title: "การออกแบบ Network Infrastructure สำหรับโรงงานอุตสาหกรรม",
+                excerpt: "เจาะลึกเทคนิคการวางระบบเครือข่ายให้เสถียร รองรับเครื่องจักร IoT และการใช้งานของพนักงานหมู่มาก...",
+                date: "2024-03-01",
+                image: "https://images.unsplash.com/photo-1544197150-b99a580bbc7c?w=800&q=80",
+                video: "",
+                content: `การวางระบบ Network ในโรงงานมีความท้าทายกว่าออฟฟิศทั่วไป ทั้งเรื่องฝุ่น ความร้อน และสัญญาณรบกวน...`
+            },
+            {
+                id: 2,
+                title: "RPA (Robotic Process Automation) ช่วยลดต้นทุนได้อย่างไร",
+                excerpt: "ทำความรู้จักกับเทคโนโลยี RPA ที่กำลังเปลี่ยนโลกการทำงาน ลดงานซ้ำซ้อน และเพิ่มประสิทธิภาพให้องค์กร...",
+                date: "2024-02-15",
+                image: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?w=800&q=80",
+                video: "https://www.youtube.com/watch?v=khjX_7lB464",
+                content: `Robotic Process Automation (RPA) คือเทคโนโลยีซอฟต์แวร์ที่สร้าง "หุ่นยนต์" มาทำงานซ้ำๆ แทนคน...`
+            }
+        ];
+
+        // --- Shared Components ---
+
+        const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-2xl" }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+                    <div className={`bg-white rounded-xl shadow-2xl w-full ${maxWidth} my-8 relative flex flex-col max-h-[90vh]`}>
+                        <div className="flex justify-between items-center p-6 border-b border-gray-100 flex-shrink-0">
+                            <h3 className="text-xl font-bold text-gray-900">{title}</h3>
+                            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-full transition">
+                                <X className="w-6 h-6" />
+                            </button>
+                        </div>
+                        <div className="p-6 overflow-y-auto">
+                            {children}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const BlogDetailModal = ({ blog, onClose }) => {
+            if (!blog) return null;
+            const videoId = getYoutubeId(blog.video);
+
+            return (
+                <Modal isOpen={!!blog} onClose={onClose} title={blog.title} maxWidth="max-w-4xl">
+                    <div className="space-y-6">
+                        {videoId ? (
+                            <div className="w-full aspect-video rounded-lg overflow-hidden bg-black shadow-lg">
+                                <iframe
+                                    width="100%"
+                                    height="100%"
+                                    src={`https://www.youtube.com/embed/${videoId}`}
+                                    title={blog.title}
+                                    frameBorder="0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                ></iframe>
+                            </div>
+                        ) : (
+                            <img src={blog.image} alt={blog.title} className="w-full h-auto max-h-96 object-cover rounded-lg shadow-sm" onError={(e) => {e.target.src="https://placehold.co/800x400?text=No+Image"}} />
+                        )}
+                        <div className="flex items-center text-sm text-gray-500">
+                            <Calendar className="w-4 h-4 mr-2" />
+                            {blog.date}
+                        </div>
+                        <div className="prose max-w-none text-gray-700 leading-relaxed whitespace-pre-line">
+                            {blog.content}
+                        </div>
+                    </div>
+                </Modal>
+            );
+        };
+
+        // ... Navigation Component ...
+        const Navigation = ({ activeTab, setActiveTab, isLoggedIn, onLoginClick, siteTitle }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            
+            const menuItems = [
+                { id: 'home', label: 'หน้าแรก' },
+                { id: 'about', label: 'เกี่ยวกับฉัน' },
+                { id: 'portfolio', label: 'ผลงาน' },
+                { id: 'services', label: 'บริการ' },
+                { id: 'blog', label: 'บทความ' },
+                { id: 'contact', label: 'ติดต่อ' },
+            ];
+
+            return (
+                <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-md shadow-sm z-50 border-b border-gray-100">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16 items-center">
+                            <div className="flex-shrink-0 flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>
+                                <span className="text-2xl font-bold bg-gradient-to-r from-blue-900 to-slate-500 text-transparent bg-clip-text">
+                                    {siteTitle || "Tiwasak Portfolio"}
+                                </span>
+                            </div>
+                            <div className="hidden md:flex space-x-8 items-center">
+                                {menuItems.map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => setActiveTab(item.id)}
+                                        className={`${activeTab === item.id ? 'text-blue-900 font-bold' : 'text-slate-500 hover:text-blue-800'} transition-colors duration-200`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                                {isLoggedIn ? (
+                                    <button 
+                                        onClick={() => setActiveTab('admin-dashboard')}
+                                        className="bg-slate-100 text-blue-900 px-4 py-2 rounded-full text-sm font-medium hover:bg-slate-200 transition flex items-center border border-slate-300"
+                                    >
+                                        <div className="w-4 h-4 mr-1 flex items-center justify-center"><Layout className="w-4 h-4" /></div> Admin
+                                    </button>
+                                ) : (
+                                    <button onClick={onLoginClick} className="text-slate-400 hover:text-blue-900"><Lock className="w-4 h-4" /></button>
+                                )}
+                            </div>
+                            <div className="md:hidden flex items-center">
+                                <button onClick={() => setIsOpen(!isOpen)} className="text-gray-600 hover:text-gray-900">
+                                    {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {isOpen && (
+                        <div className="md:hidden bg-white border-t border-gray-100">
+                            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                {menuItems.map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => { setActiveTab(item.id); setIsOpen(false); }}
+                                        className="block w-full text-left px-3 py-2 text-base font-medium text-gray-600 hover:bg-gray-50 hover:text-blue-900 rounded-md"
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                                {isLoggedIn ? (
+                                    <button onClick={() => { setActiveTab('admin-dashboard'); setIsOpen(false); }} className="block w-full text-left px-3 py-2 text-base font-medium text-blue-900 bg-slate-100 rounded-md mt-2">Admin Dashboard</button>
+                                ) : (
+                                    <button onClick={() => { onLoginClick(); setIsOpen(false); }} className="block w-full text-left px-3 py-2 text-base font-medium text-gray-400 hover:text-gray-600">Admin Login</button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = ({ setActiveTab, profile }) => (
+            <div className="relative bg-gradient-to-br from-slate-50 to-blue-100 overflow-hidden pt-20">
+                <div className="max-w-7xl mx-auto">
+                    <div className="relative z-10 pb-8 sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32 pt-20 px-4 sm:px-6 lg:px-8">
+                        <main className="mt-10 mx-auto max-w-7xl sm:mt-12 md:mt-16 lg:mt-20 xl:mt-28">
+                            <div className="sm:text-center lg:text-left">
+                                <h1 className="text-4xl tracking-tight font-extrabold text-slate-900 sm:text-5xl md:text-6xl">
+                                    <span className="block xl:inline">สวัสดี ผมชื่อ</span>{' '}
+                                    <span className="block text-blue-900 xl:inline">{profile.name}</span>
+                                </h1>
+                                <p className="mt-3 text-base text-slate-600 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                                    {profile.bio}
+                                </p>
+                                <div className="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                                    <div className="rounded-md shadow">
+                                        <button onClick={() => setActiveTab('portfolio')} className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-900 hover:bg-blue-800 md:py-4 md:text-lg shadow-lg">
+                                            ดูผลงาน
+                                        </button>
+                                    </div>
+                                    <div className="mt-3 sm:mt-0 sm:ml-3">
+                                        <button onClick={() => setActiveTab('contact')} className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-blue-900 bg-white hover:bg-slate-50 md:py-4 md:text-lg shadow">
+                                            ติดต่อฉัน
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="mt-8 flex items-center space-x-4 text-slate-400 sm:justify-center lg:justify-start">
+                                    {profile.github && <a href={profile.github}><Github className="w-6 h-6 hover:text-slate-900 cursor-pointer" /></a>}
+                                    {profile.linkedin && <a href={profile.linkedin}><Linkedin className="w-6 h-6 hover:text-blue-900 cursor-pointer" /></a>}
+                                    {profile.facebook && <a href={profile.facebook}><Facebook className="w-6 h-6 hover:text-blue-800 cursor-pointer" /></a>}
+                                    <Mail className="w-6 h-6 hover:text-red-600 cursor-pointer" />
+                                </div>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+                <div className="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 bg-slate-50 flex items-center justify-center">
+                    <img
+                        className="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full opacity-80 mix-blend-multiply"
+                        src="https://images.unsplash.com/photo-1549692520-acc6669e2f0c?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80"
+                        alt="Developer coding"
+                    />
+                </div>
+            </div>
+        );
+
+        const About = ({ profile }) => {
+            return (
+                <div className="py-20 bg-white bg-dot-pattern">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-16">
+                            <h2 className="text-3xl font-extrabold text-slate-900">เกี่ยวกับฉัน</h2>
+                            <p className="mt-4 text-lg text-slate-500">ข้อมูลส่วนตัวและทักษะความสามารถ</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
+                                    <Briefcase className="w-5 h-5 mr-2 text-blue-900" /> ประสบการณ์ทำงาน
+                                </h3>
+                                <div className="space-y-8 border-l-2 border-slate-300 ml-3 pl-8 relative">
+                                    {EXPERIENCES.map((exp, idx) => (
+                                        <div key={idx} className="relative">
+                                            <span className="absolute -left-[41px] top-1 h-5 w-5 rounded-full border-4 border-white bg-blue-900 shadow"></span>
+                                            <h4 className="text-lg font-bold text-slate-900">{exp.role}</h4>
+                                            <p className="text-sm text-blue-900 font-semibold mb-1">{exp.company} | {exp.year}</p>
+                                            <p className="text-slate-600 text-sm">{exp.details}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-10 bg-slate-50 p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                                    <h3 className="text-lg font-bold text-slate-800 flex items-center"><User className="w-5 h-5 mr-2 text-blue-900" /> ข้อมูลติดต่อ</h3>
+                                    <div><span className="font-semibold text-slate-600">อีเมล:</span> {profile.email}</div>
+                                    <div><span className="font-semibold text-slate-600">เบอร์โทร:</span> +66 {profile.line}</div>
+                                    <div><span className="font-semibold text-slate-600">ที่อยู่:</span> {profile.location}</div>
+                                </div>
+                                <div className="mt-8">
+                                    <button className="flex items-center text-white bg-slate-800 hover:bg-slate-900 px-4 py-2 rounded-md transition w-full justify-center">
+                                        <Download className="w-4 h-4 mr-2" /> ดาวน์โหลด Resume (PDF)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
+                                    <Code className="w-5 h-5 mr-2 text-green-600" /> ทักษะหลัก
+                                </h3>
+                                <div className="space-y-6">
+                                    {SKILLS_DATA.map((skill, idx) => (
+                                        <div key={idx}>
+                                            <div className="flex justify-between mb-1">
+                                                <span className="text-base font-medium text-slate-700">{skill.name}</span>
+                                                <span className="text-sm font-medium text-slate-500">{skill.level}%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-200 rounded-full h-2.5">
+                                                <div 
+                                                    className="bg-gradient-to-r from-blue-900 to-slate-500 h-2.5 rounded-full" 
+                                                    style={{ width: `${skill.level}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-8 bg-blue-50 p-6 rounded-xl border border-blue-100">
+                                    <h4 className="text-lg font-bold text-blue-900 mb-3">จุดแข็ง & ความเชี่ยวชาญ</h4>
+                                    <ul className="list-disc list-inside text-slate-700 text-sm space-y-2">
+                                        <li>Leadership & Team Management</li>
+                                        <li>Problem Solving & Decision Making</li>
+                                        <li>Creativity & Innovation</li>
+                                        <li>ERP / SAP Support</li>
+                                        <li>Server & Infrastructure Administration</li>
+                                        <li>CCTV & Security Systems</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ProjectDetailModal = ({ project, onClose }) => {
+            if (!project) {
+                return null;
+            }
+            return (
+                <Modal isOpen={!!project} onClose={onClose} title={project.title} maxWidth="max-w-4xl">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="space-y-6">
+                            {project.gallery && project.gallery.length > 0 ? (
+                                project.gallery.map((img, idx) => (
+                                    <div key={idx} className="space-y-2">
+                                        <div className="rounded-lg overflow-hidden border border-slate-200 shadow-sm">
+                                            <img 
+                                                src={img.url} 
+                                                alt={`${project.title} ${idx+1}`} 
+                                                className="w-full h-auto object-cover hover:scale-105 transition duration-500"
+                                                onError={(e) => {e.target.src="https://placehold.co/600x400?text=No+Image"}}
+                                            />
+                                        </div>
+                                        {img.caption && <p className="text-sm text-slate-500 italic border-l-2 border-blue-900 pl-3">{img.caption}</p>}
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="bg-slate-100 h-64 rounded-lg flex items-center justify-center text-slate-400">ไม่มีรูปภาพ</div>
+                            )}
+                        </div>
+                        <div>
+                            <div className="sticky top-0">
+                                <div className="mb-6"><span className="px-3 py-1 bg-slate-200 text-blue-900 rounded-full text-sm font-semibold">{project.category}</span></div>
+                                <h4 className="text-lg font-bold text-slate-800 mb-3">รายละเอียด</h4>
+                                <p className="text-slate-600 mb-6 leading-relaxed">{project.description}</p>
+                                <h4 className="text-lg font-bold text-slate-800 mb-3">Tech Stack</h4>
+                                <div className="flex flex-wrap gap-2 mb-8">
+                                    {project.techStack.split(',').map((tech, i) => (
+                                        <span key={i} className="px-3 py-1 bg-white text-slate-700 text-sm rounded-md border border-slate-300 shadow-sm">{tech.trim()}</span>
+                                    ))}
+                                </div>
+                                <div className="flex flex-col space-y-3">
+                                    <a href={project.link} target="_blank" rel="noreferrer" className="flex items-center justify-center w-full py-3 bg-blue-900 text-white rounded-lg hover:bg-blue-800 transition font-medium shadow-md">
+                                        <ExternalLink className="w-5 h-5 mr-2" /> เยี่ยมชมเว็บไซต์ / Demo
+                                    </a>
+                                    <a href={project.github} target="_blank" rel="noreferrer" className="flex items-center justify-center w-full py-3 bg-slate-800 text-white rounded-lg hover:bg-slate-900 transition font-medium shadow-md">
+                                        <Github className="w-5 h-5 mr-2" /> ดู Source Code
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </Modal>
+            );
+        };
+
+        const Portfolio = ({ projects }) => {
+            const [filter, setFilter] = useState('All');
+            const [selectedProject, setSelectedProject] = useState(null);
+            // ปรับ Categories ให้รองรับ Infra
+            const categories = ['All', 'System', 'Software', 'Application', 'Infra', 'Automation', 'Data'];
+
+            const filteredProjects = filter === 'All' 
+                ? projects 
+                : projects.filter(p => p.category === filter);
+
+            return (
+                <div className="py-20 bg-slate-50">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-extrabold text-slate-900">ผลงานของฉัน</h2>
+                            <p className="mt-4 text-slate-500">ตัวอย่างโปรเจกต์ที่ผ่านมา</p>
+                            <div className="mt-8 flex flex-wrap justify-center gap-2">
+                                {categories.map(cat => (
+                                    <button
+                                        key={cat}
+                                        onClick={() => setFilter(cat)}
+                                        className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                                            filter === cat 
+                                                ? 'bg-blue-900 text-white shadow-md' 
+                                                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                                        }`}
+                                    >
+                                        {cat}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {filteredProjects.length === 0 ? (
+                            <div className="text-center text-slate-400 py-10">ไม่พบข้อมูลในหมวดหมู่นี้</div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {filteredProjects.map(project => (
+                                    <div 
+                                        key={project.id} 
+                                        onClick={() => setSelectedProject(project)}
+                                        className="group bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-slate-200 flex flex-col cursor-pointer hover:-translate-y-1"
+                                    >
+                                        <div className="relative h-56 overflow-hidden bg-slate-100">
+                                            <img 
+                                                src={project.gallery && project.gallery.length > 0 ? project.gallery[0].url : "https://placehold.co/600x400?text=No+Image"} 
+                                                alt={project.title} 
+                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                onError={(e) => {e.target.src = "https://placehold.co/600x400?text=Error"}}
+                                            />
+                                            <div className="absolute inset-0 bg-blue-900/20 group-hover:bg-blue-900/10 transition-colors" />
+                                            <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-slate-700 shadow-sm">
+                                                {project.category}
+                                            </div>
+                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                <div className="bg-white/90 rounded-full p-3 shadow-lg transform scale-75 group-hover:scale-100 transition-transform">
+                                                    <Eye className="w-6 h-6 text-blue-900" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="p-6 flex-1 flex flex-col">
+                                            <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-blue-900 transition-colors">{project.title}</h3>
+                                            <p className="text-slate-600 text-sm mb-4 line-clamp-2">{project.description}</p>
+                                            <div className="mt-auto">
+                                                <div className="flex flex-wrap gap-1 mb-4">
+                                                    {project.techStack.split(',').map((tech, i) => (
+                                                        <span key={i} className="px-2 py-1 bg-slate-100 text-blue-900 text-xs rounded-md border border-slate-300">
+                                                            {tech.trim()}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                                <div className="flex justify-between border-t border-slate-100 pt-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                                    <span>คลิกเพื่อดูรายละเอียด</span>
+                                                    <span className="flex items-center text-blue-900">More Info <ChevronRight className="w-3 h-3 ml-1"/></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    <ProjectDetailModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+                </div>
+            );
+        };
+
+        const Services = () => {
+            const SERVICES_DATA = [
+                {
+                    icon: <Server className="w-10 h-10 text-slate-300" />,
+                    title: "Server & Network Infra",
+                    desc: "ออกแบบและดูแลระบบ Server (Windows Server, AD, DNS), Network Infrastructure (TCP/IP, VLAN, VPN) และ Fiber Optic เพื่อความเสถียรและความปลอดภัยขององค์กร"
+                },
+                {
+                    icon: <Camera className="w-10 h-10 text-slate-300" />,
+                    title: "CCTV & Security System",
+                    desc: "ติดตั้งและบริหารจัดการระบบกล้องวงจรปิด (CCTV IP Camera, NVR) และระบบความปลอดภัย (Access Control) พร้อมการดูผ่านมือถือและสำรองข้อมูล"
+                },
+                {
+                    icon: <Layout className="w-10 h-10 text-slate-300" />,
+                    title: "ERP & System Management",
+                    desc: "เชี่ยวชาญการบริหารจัดการระบบ IFS (ERP) และ SAP วางแผน Workflow ภายในองค์กร และพัฒนาระบบนำเข้าข้อมูลอัตโนมัติ"
+                },
+                {
+                    icon: <Code className="w-10 h-10 text-slate-300" />,
+                    title: "Software & Application Dev",
+                    desc: "พัฒนาซอฟต์แวร์และแอปพลิเคชันด้วยภาษา C#, VBA, JavaScript และ Mobile App เพื่อช่วยลดต้นทุนการดำเนินงานและเพิ่มประสิทธิภาพ"
+                }
+            ];
+            return (
+                <div className="py-20 bg-blue-950 text-white">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-16">
+                            <h2 className="text-3xl font-extrabold text-slate-100">บริการและความเชี่ยวชาญ</h2>
+                            <p className="mt-4 text-slate-400">ครอบคลุมทั้งงาน Infrastructure, Software และ System Management</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {SERVICES_DATA.map((service, idx) => (
+                                <div key={idx} className="bg-[#0f172a] p-8 rounded-2xl hover:bg-[#1e293b] transition duration-300 border border-slate-800 hover:-translate-y-1 shadow-lg">
+                                    <div className="mb-6 inline-block p-4 rounded-xl bg-blue-900/30 shadow-inner">
+                                        {service.icon}
+                                    </div>
+                                    <h3 className="text-xl font-bold mb-3 text-slate-200">{service.title}</h3>
+                                    <p className="text-slate-400 leading-relaxed">
+                                        {service.desc}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )
+        };
+
+        const Blog = ({ blogs }) => {
+            const [selectedBlog, setSelectedBlog] = useState(null);
+            return (
+                <div className="py-20 bg-white">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-extrabold text-slate-900">บทความ & ความรู้</h2>
+                            <p className="mt-4 text-slate-500">แชร์ประสบการณ์และเทคนิคทางด้าน Tech</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                            {blogs.length === 0 ? <p className="text-center col-span-2 text-slate-400">ยังไม่มีบทความ</p> : blogs.map(blog => (
+                                <div key={blog.id} className="flex bg-slate-50 rounded-lg shadow-sm overflow-hidden hover:shadow-md transition h-48 cursor-pointer border border-slate-200" onClick={() => setSelectedBlog(blog)}>
+                                    <div className="w-1/3 relative bg-slate-200">
+                                        <img 
+                                            src={blog.image || "https://placehold.co/400x400?text=No+Image"} 
+                                            alt={blog.title} 
+                                            className="absolute inset-0 w-full h-full object-cover"
+                                            onError={(e) => {e.target.src = "https://placehold.co/400x400?text=Error"}}
+                                        />
+                                        {blog.video && (
+                                            <div className="absolute inset-0 flex items-center justify-center bg-blue-900/30">
+                                                <div className="bg-white/80 rounded-full p-2">
+                                                    <Video className="w-5 h-5 text-red-600" fill="currentColor" />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="w-2/3 p-6 flex flex-col justify-between">
+                                        <div>
+                                            <div className="text-sm text-slate-400 mb-1 flex items-center"><Calendar className="w-3 h-3 mr-1"/> {blog.date}</div>
+                                            <h3 className="text-lg font-bold text-slate-900 mb-2 leading-tight line-clamp-2 hover:text-blue-900 transition">{blog.title}</h3>
+                                            <p className="text-sm text-slate-600 line-clamp-2">{blog.excerpt}</p>
+                                        </div>
+                                        <button className="text-blue-900 text-sm font-medium mt-3 flex items-center hover:underline bg-transparent border-0 p-0 text-left">
+                                            อ่านต่อ <ChevronRight className="w-4 h-4 ml-1" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    <BlogDetailModal blog={selectedBlog} onClose={() => setSelectedBlog(null)} />
+                </div>
+            );
+        };
+
+        const Contact = ({ profile, onSendMessage }) => {
+            const [submitted, setSubmitted] = useState(false);
+            const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onSendMessage({
+                    ...formData,
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString('th-TH'),
+                    isRead: false
+                });
+                setSubmitted(true);
+                setFormData({ name: '', email: '', subject: '', message: '' });
+                setTimeout(() => setSubmitted(false), 3000);
+            };
+
+            return (
+                <div className="py-20 bg-slate-50">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                            <div>
+                                <h2 className="text-3xl font-extrabold text-slate-900 mb-6">ติดต่อฉัน</h2>
+                                <p className="text-lg text-slate-500 mb-8">
+                                    สนใจร่วมงาน หรือต้องการสอบถามรายละเอียดเพิ่มเติม สามารถส่งข้อความหาผมได้เลยครับ
+                                </p>
+                                <div className="space-y-6">
+                                    <div className="flex items-center">
+                                        <Mail className="w-6 h-6 text-blue-900 mr-4" />
+                                        <span className="text-slate-700">{profile.email}</span>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <div className="w-6 h-6 mr-4 flex items-center justify-center rounded bg-green-600 text-white font-bold text-xs">Tel</div>
+                                        <span className="text-slate-700">{profile.line}</span>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <MapPin className="w-6 h-6 text-red-600 mr-4" />
+                                        <span className="text-slate-700">{profile.location}</span>
+                                    </div>
+                                </div>
+                                <div className="mt-10">
+                                    <div className="w-full h-48 bg-slate-200 rounded-lg flex items-center justify-center text-slate-500 border border-slate-300">
+                                        <MapPin className="w-8 h-8 mr-2" /> Google Map: {profile.location}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                                {submitted ? (
+                                    <div className="h-full flex flex-col items-center justify-center text-center">
+                                        <CheckCircle className="w-16 h-16 text-green-600 mb-4" />
+                                        <h3 className="text-xl font-bold text-slate-900">ส่งข้อความเรียบร้อย!</h3>
+                                        <p className="text-slate-600 mt-2">ผมจะรีบตอบกลับให้เร็วที่สุดครับ</p>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleSubmit} className="space-y-6">
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">ชื่อของคุณ</label>
+                                            <input type="text" required className="mt-1 block w-full px-4 py-2 border border-slate-300 rounded-md shadow-sm focus:ring-blue-900 focus:border-blue-900" placeholder="ระบุชื่อ" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">อีเมล</label>
+                                            <input type="email" required className="mt-1 block w-full px-4 py-2 border border-slate-300 rounded-md shadow-sm focus:ring-blue-900 focus:border-blue-900" placeholder="name@example.com" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">หัวข้อ</label>
+                                            <input type="text" required className="mt-1 block w-full px-4 py-2 border border-slate-300 rounded-md shadow-sm focus:ring-blue-900 focus:border-blue-900" placeholder="สนใจจ้างงาน / สอบถาม" value={formData.subject} onChange={(e) => setFormData({...formData, subject: e.target.value})} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">ข้อความ</label>
+                                            <textarea rows={4} required className="mt-1 block w-full px-4 py-2 border border-slate-300 rounded-md shadow-sm focus:ring-blue-900 focus:border-blue-900" placeholder="รายละเอียด..." value={formData.message} onChange={(e) => setFormData({...formData, message: e.target.value})}></textarea>
+                                        </div>
+                                        <button type="submit" className="w-full bg-blue-900 text-white font-bold py-3 px-4 rounded-md hover:bg-blue-800 transition shadow-lg">ส่งข้อความ</button>
+                                    </form>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Footer = ({ profile, year }) => (
+            <footer className="bg-white border-t border-slate-200">
+                <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+                    <div className="mb-4 md:mb-0">
+                        <p className="text-slate-500 text-sm">&copy; {year} {profile.name}. All rights reserved.</p>
+                    </div>
+                    <div className="flex space-x-6">
+                        <a href={profile.facebook || '#'} className="text-slate-400 hover:text-slate-500"><Facebook className="h-6 w-6" /></a>
+                        <a href={profile.github || '#'} className="text-slate-400 hover:text-slate-500"><Github className="h-6 w-6" /></a>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        // --- Admin Components (Same as before) ---
+        // ... (Keep Admin Components as is) ...
+        const AdminLayoutDashboard = ({ w }) => <Layout className={`w-${w} h-${w}`} />;
+
+        const AdminSidebar = ({ activePage, setActivePage, onLogout }) => {
+            const menu = [
+                { id: 'admin-dashboard', label: 'Dashboard', icon: <Layout className="w-5 h-5" /> },
+                { id: 'admin-portfolio', label: 'จัดการผลงาน', icon: <Briefcase className="w-5 h-5" /> },
+                { id: 'admin-blog', label: 'จัดการบทความ', icon: <FileText className="w-5 h-5" /> },
+                { id: 'admin-messages', label: 'ข้อความติดต่อ', icon: <MessageSquare className="w-5 h-5" /> },
+                { id: 'admin-settings', label: 'ตั้งค่าระบบ', icon: <Layers className="w-5 h-5" /> },
+            ];
+
+            return (
+                <div className="w-64 bg-blue-950 text-white min-h-screen hidden md:flex flex-col flex-shrink-0">
+                    <div className="p-6 border-b border-blue-900">
+                        <h2 className="text-xl font-bold">Admin Panel</h2>
+                        <p className="text-xs text-slate-400 mt-1">Version 2.0 (Live Edit)</p>
+                    </div>
+                    <nav className="flex-1 p-4 space-y-2">
+                        {menu.map(item => (
+                            <button
+                                key={item.id}
+                                onClick={() => setActivePage(item.id)}
+                                className={`flex items-center w-full px-4 py-3 rounded-lg transition-colors ${
+                                    activePage === item.id ? 'bg-blue-800 text-white' : 'text-slate-400 hover:bg-blue-900 hover:text-white'
+                                }`}
+                            >
+                                {item.icon}
+                                <span className="ml-3 font-medium">{item.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="p-4 border-t border-blue-900">
+                        <button 
+                            onClick={onLogout}
+                            className="flex items-center w-full px-4 py-2 text-red-400 hover:bg-blue-900 rounded-lg transition"
+                        >
+                            <LogOut className="w-5 h-5 mr-3" /> ออกจากระบบ
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const AdminDashboard = ({ stats }) => (
+            <div className="p-8">
+                <h2 className="text-2xl font-bold text-slate-800 mb-6">Dashboard ภาพรวม</h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    {[
+                        { title: 'ผู้เข้าชมวันนี้', val: '1,204', icon: <User className="w-6 h-6 text-blue-900" />, color: 'bg-blue-100' },
+                        { title: 'ผลงานทั้งหมด', val: stats.projects, icon: <Briefcase className="w-6 h-6 text-indigo-900" />, color: 'bg-indigo-100' },
+                        { title: 'ข้อความใหม่', val: stats.newMessages, icon: <Mail className="w-6 h-6 text-red-600" />, color: 'bg-red-100' },
+                        { title: 'บทความ', val: stats.blogs, icon: <FileText className="w-6 h-6 text-green-600" />, color: 'bg-green-100' },
+                    ].map((card, idx) => (
+                        <div key={idx} className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center">
+                            <div className={`p-4 rounded-lg ${card.color} mr-4`}>
+                                {card.icon}
+                            </div>
+                            <div>
+                                <p className="text-sm text-slate-500">{card.title}</p>
+                                <p className="text-2xl font-bold text-slate-900">{card.val}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 className="text-lg font-bold text-slate-800 mb-4">สถิติผู้เข้าชมรายสัปดาห์</h3>
+                    <div className="h-64 flex items-end justify-between space-x-2 px-4 pb-2 border-b border-slate-200">
+                        {[45, 60, 30, 80, 55, 90, 70].map((h, i) => (
+                            <div key={i} className="w-full flex flex-col items-center group">
+                                <div className="w-full bg-blue-200 rounded-t-lg group-hover:bg-blue-300 transition-all relative" style={{ height: `${h}%` }}>
+                                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition">{h*10}</div>
+                                </div>
+                                <div className="text-xs text-slate-400 mt-2">Day {i+1}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const AdminPortfolio = ({ projects, setProjects }) => {
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [formData, setFormData] = useState({ id: '', title: '', category: 'Web App', description: '', techStack: '', link: '', github: '', gallery: [] });
+
+            const handleDelete = (id) => { if(window.confirm("ยืนยันการลบผลงานนี้?")) setProjects(projects.filter(p => p.id !== id)); };
+            const handleEdit = (project) => { setFormData({ ...project, gallery: project.gallery || (project.image ? [{ url: project.image, caption: '' }] : []) }); setIsModalOpen(true); };
+            const handleAddNew = () => { setFormData({ id: '', title: '', category: 'Web App', description: '', techStack: '', link: '', github: '', gallery: [{ url: '', caption: '' }] }); setIsModalOpen(true); }
+            const handleInputChange = (e) => { const { name, value } = e.target; setFormData(prev => ({ ...prev, [name]: value })); };
+            const handleGalleryChange = (index, field, value) => { const newGallery = [...formData.gallery]; newGallery[index][field] = value; setFormData(prev => ({ ...prev, gallery: newGallery })); };
+            const addGalleryItem = () => { setFormData(prev => ({ ...prev, gallery: [...prev.gallery, { url: '', caption: '' }] })); };
+            const removeGalleryItem = (index) => { const newGallery = formData.gallery.filter((_, i) => i !== index); setFormData(prev => ({ ...prev, gallery: newGallery })); };
+
+            const handleSave = (e) => {
+                e.preventDefault();
+                const cleanedGallery = formData.gallery.filter(item => item.url.trim() !== '');
+                const newProject = { ...formData, id: formData.id || Date.now(), gallery: cleanedGallery };
+                if (formData.id) { setProjects(projects.map(p => p.id === formData.id ? newProject : p)); } else { setProjects([newProject, ...projects]); }
+                setIsModalOpen(false);
+            };
+
+            return (
+                <div className="p-8">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-slate-800">จัดการผลงาน ({projects.length})</h2>
+                        <button onClick={handleAddNew} className="bg-blue-900 text-white px-4 py-2 rounded-lg flex items-center hover:bg-blue-800 transition"><Plus className="w-4 h-4 mr-2" /> เพิ่มผลงานใหม่</button>
+                    </div>
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <table className="w-full text-left">
+                            <thead className="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th className="px-6 py-4 font-medium text-slate-500">รูปปก</th>
+                                    <th className="px-6 py-4 font-medium text-slate-500">ชื่อผลงาน</th>
+                                    <th className="px-6 py-4 font-medium text-slate-500">หมวดหมู่</th>
+                                    <th className="px-6 py-4 font-medium text-slate-500 text-right">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {projects.map(p => (
+                                    <tr key={p.id} className="hover:bg-slate-50">
+                                        <td className="px-6 py-4"><img src={p.gallery && p.gallery.length > 0 ? p.gallery[0].url : (p.image || "https://placehold.co/100")} className="w-12 h-12 rounded object-cover bg-slate-100" alt="" onError={(e) => e.target.src="https://placehold.co/100"} /></td>
+                                        <td className="px-6 py-4 font-medium text-slate-900">{p.title}<div className="text-xs text-slate-400 mt-1">{p.techStack}</div></td>
+                                        <td className="px-6 py-4"><span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs">{p.category}</span></td>
+                                        <td className="px-6 py-4 text-right space-x-2">
+                                            <button onClick={() => handleEdit(p)} className="text-blue-900 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-full transition"><Edit className="w-4 h-4" /></button>
+                                            <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-full transition"><Trash2 className="w-4 h-4" /></button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={formData.id ? "แก้ไขผลงาน" : "เพิ่มผลงานใหม่"} maxWidth="max-w-3xl">
+                        <form onSubmit={handleSave} className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">ชื่อผลงาน</label><input name="title" value={formData.title} onChange={handleInputChange} required className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" placeholder="เช่น E-Commerce Web" /></div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">หมวดหมู่</label>
+                                    <select name="category" value={formData.category} onChange={handleInputChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none">
+                                        <option value="Web App">Web App</option>
+                                        <option value="Mobile App">Mobile App</option>
+                                        <option value="System">System</option>
+                                        <option value="Design">Design</option>
+                                        <option value="Infra">Infrastructure</option>
+                                        <option value="Automation">Automation</option>
+                                        <option value="Application">Application</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">Tech Stack</label><input name="techStack" value={formData.techStack} onChange={handleInputChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" placeholder="React, Node.js, MongoDB" /></div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">รายละเอียด</label><textarea name="description" value={formData.description} onChange={handleInputChange} rows={3} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" placeholder="อธิบายรายละเอียดโปรเจกต์..."></textarea></div>
+                            <div className="border-t pt-4">
+                                <div className="flex justify-between items-center mb-2"><label className="block text-sm font-bold text-slate-700">รูปภาพผลงาน & คำบรรยาย</label><button type="button" onClick={addGalleryItem} className="text-sm text-blue-900 hover:text-blue-800 font-medium flex items-center"><Plus className="w-3 h-3 mr-1" /> เพิ่มรูปภาพ</button></div>
+                                <div className="space-y-3 bg-slate-50 p-4 rounded-lg">
+                                    {formData.gallery.length === 0 && <p className="text-sm text-slate-400 text-center">ยังไม่มีรูปภาพ</p>}
+                                    {formData.gallery.map((item, index) => (
+                                        <div key={index} className="flex flex-col sm:flex-row gap-2 items-start sm:items-center bg-white p-2 rounded shadow-sm border border-slate-200">
+                                            <div className="flex-1 w-full">
+                                                <input value={item.url} onChange={(e) => handleGalleryChange(index, 'url', e.target.value)} className="w-full px-2 py-1 border rounded text-sm mb-1" placeholder="URL รูปภาพ (https://...)" />
+                                                <input value={item.caption} onChange={(e) => handleGalleryChange(index, 'caption', e.target.value)} className="w-full px-2 py-1 border-b border-slate-100 text-sm focus:border-blue-400 outline-none text-slate-600" placeholder="คำบรรยายรูปภาพ (เช่น หน้า Login)" />
+                                            </div>
+                                            <button type="button" onClick={() => removeGalleryItem(index)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="w-4 h-4" /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">Demo Link</label><input name="link" value={formData.link} onChange={handleInputChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" placeholder="#" /></div>
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">GitHub Link</label><input name="github" value={formData.github} onChange={handleInputChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" placeholder="#" /></div>
+                            </div>
+                            <div className="pt-4 flex justify-end space-x-3">
+                                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">ยกเลิก</button>
+                                <button type="submit" className="px-4 py-2 text-white bg-blue-900 rounded-lg hover:bg-blue-800 flex items-center"><Save className="w-4 h-4 mr-2" /> บันทึกข้อมูล</button>
+                            </div>
+                        </form>
+                    </Modal>
+                </div>
+            );
+        };
+
+        const AdminBlog = ({ blogs, setBlogs }) => {
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [currentBlog, setCurrentBlog] = useState(null);
+
+            const handleSave = (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const newBlog = { id: currentBlog ? currentBlog.id : Date.now(), title: formData.get('title'), excerpt: formData.get('excerpt'), date: formData.get('date'), image: formData.get('image'), video: formData.get('video'), content: formData.get('content') };
+                if (currentBlog) { setBlogs(blogs.map(b => b.id === currentBlog.id ? newBlog : b)); } else { setBlogs([newBlog, ...blogs]); }
+                setIsModalOpen(false);
+            };
+
+            return (
+                <div className="p-8">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-slate-800">จัดการบทความ ({blogs.length})</h2>
+                        <button onClick={() => { setCurrentBlog(null); setIsModalOpen(true); }} className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-green-700 transition"><Plus className="w-4 h-4 mr-2" /> เขียนบทความใหม่</button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {blogs.map(blog => (
+                            <div key={blog.id} className="bg-white rounded-xl shadow-sm border border-slate-200 flex overflow-hidden">
+                                <div className="w-32 relative bg-slate-200">
+                                    <img src={blog.image} className="w-full h-full object-cover" alt="" onError={(e) => e.target.src="https://placehold.co/150"}/>
+                                    {blog.video && <div className="absolute inset-0 flex items-center justify-center bg-black/30"><Video className="w-6 h-6 text-white"/></div>}
+                                </div>
+                                <div className="p-4 flex-1 flex flex-col justify-between">
+                                    <div><h3 className="font-bold text-slate-800 line-clamp-1">{blog.title}</h3><p className="text-xs text-slate-500 mb-2">{blog.date}</p><p className="text-sm text-slate-600 line-clamp-2">{blog.excerpt}</p></div>
+                                    <div className="flex justify-end space-x-2 mt-3"><button onClick={() => { setCurrentBlog(blog); setIsModalOpen(true); }} className="text-blue-900 text-sm hover:underline">แก้ไข</button><button onClick={() => setBlogs(blogs.filter(b => b.id !== blog.id))} className="text-red-500 text-sm hover:underline">ลบ</button></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={currentBlog ? "แก้ไขบทความ" : "เขียนบทความใหม่"}>
+                        <form onSubmit={handleSave} className="space-y-4">
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">หัวข้อบทความ</label><input name="title" defaultValue={currentBlog?.title} required className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none" /></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">วันที่</label><input type="date" name="date" defaultValue={currentBlog?.date || new Date().toISOString().split('T')[0]} className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">รูปปก (URL)</label><input name="image" defaultValue={currentBlog?.image} className="w-full px-3 py-2 border rounded-lg outline-none" placeholder="https://..." /></div>
+                            </div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">ลิงก์วิดีโอ (YouTube)</label><input name="video" defaultValue={currentBlog?.video} className="w-full px-3 py-2 border rounded-lg outline-none" placeholder="https://www.youtube.com/watch?v=..." /></div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">เกริ่นนำ (Excerpt)</label><textarea name="excerpt" defaultValue={currentBlog?.excerpt} rows={2} className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">เนื้อหา (Content)</label><textarea name="content" defaultValue={currentBlog?.content} rows={8} className="w-full px-3 py-2 border rounded-lg outline-none" placeholder="เขียนเนื้อหาที่นี่..." /></div>
+                            <button type="submit" className="w-full bg-green-600 text-white font-bold py-2 rounded-lg hover:bg-green-700 mt-4">บันทึกบทความ</button>
+                        </form>
+                    </Modal>
+                </div>
+            );
+        };
+
+        const AdminMessages = ({ messages, setMessages }) => {
+            const toggleRead = (id) => { setMessages(messages.map(m => m.id === id ? { ...m, isRead: !m.isRead } : m)); };
+            const deleteMsg = (id) => { if(confirm('ลบข้อความนี้?')) { setMessages(messages.filter(m => m.id !== id)); } };
+
+            return (
+                <div className="p-8">
+                    <h2 className="text-2xl font-bold text-slate-800 mb-6">ข้อความจากทางบ้าน ({messages.length})</h2>
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        {messages.length === 0 ? <div className="p-8 text-center text-slate-400">ไม่มีข้อความใหม่</div> : <div className="divide-y divide-slate-100">{messages.map(msg => (<div key={msg.id} className={`p-4 flex flex-col md:flex-row gap-4 hover:bg-slate-50 transition ${!msg.isRead ? 'bg-blue-50/50' : ''}`}><div className="flex items-start md:w-1/4"><div className={`w-2 h-2 rounded-full mt-2 mr-3 ${!msg.isRead ? 'bg-blue-900' : 'bg-transparent'}`}></div><div><div className="font-bold text-slate-900">{msg.name}</div><div className="text-xs text-slate-500">{msg.email}</div><div className="text-xs text-slate-400 mt-1">{msg.date}</div></div></div><div className="flex-1"><div className="font-medium text-slate-800 mb-1">{msg.subject}</div><p className="text-sm text-slate-600">{msg.message}</p></div><div className="flex items-start space-x-2"><button onClick={() => toggleRead(msg.id)} className="text-xs border border-slate-300 px-2 py-1 rounded hover:bg-white">{msg.isRead ? 'Mark Unread' : 'Mark Read'}</button><button onClick={() => deleteMsg(msg.id)} className="text-red-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button></div></div>))}</div>}
+                    </div>
+                </div>
+            );
+        };
+
+        const AdminSettings = ({ profile, setProfile, settings, setSettings }) => {
+            const handleProfileChange = (e) => { setProfile({...profile, [e.target.name]: e.target.value}); };
+            const handlePasswordChange = (e) => { e.preventDefault(); const formData = new FormData(e.target); if(formData.get('newPassword') === formData.get('confirmPassword')) { setSettings({...settings, password: formData.get('newPassword')}); alert('เปลี่ยนรหัสผ่านสำเร็จ!'); e.target.reset(); } else { alert('รหัสผ่านไม่ตรงกัน'); } };
+
+            return (
+                <div className="p-8">
+                    <h2 className="text-2xl font-bold text-slate-800 mb-6">ตั้งค่าระบบ</h2>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center"><User className="w-5 h-5 mr-2 text-blue-900"/> ข้อมูลส่วนตัว (แสดงหน้าเว็บ)</h3>
+                            <div className="space-y-4">
+                                <div><label className="block text-sm text-slate-600 mb-1">ชื่อที่แสดง</label><input name="name" value={profile.name} onChange={handleProfileChange} className="w-full px-3 py-2 border rounded-lg outline-none focus:border-blue-900" /></div>
+                                <div><label className="block text-sm text-slate-600 mb-1">ตำแหน่งงาน</label><input name="role" value={profile.role} onChange={handleProfileChange} className="w-full px-3 py-2 border rounded-lg outline-none focus:border-blue-900" /></div>
+                                <div><label className="block text-sm text-slate-600 mb-1">คำแนะนำตัว (Bio)</label><textarea name="bio" value={profile.bio} onChange={handleProfileChange} rows={3} className="w-full px-3 py-2 border rounded-lg outline-none focus:border-blue-900" /></div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className="block text-sm text-slate-600 mb-1">Email</label><input name="email" value={profile.email} onChange={handleProfileChange} className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                                    <div><label className="block text-sm text-slate-600 mb-1">Line ID</label><input name="line" value={profile.line} onChange={handleProfileChange} className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="space-y-8">
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center"><Lock className="w-5 h-5 mr-2 text-red-500"/> ความปลอดภัย</h3>
+                                <form onSubmit={handlePasswordChange} className="space-y-4">
+                                    <div><label className="block text-sm text-slate-600 mb-1">รหัสผ่านใหม่</label><input type="password" name="newPassword" required className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                                    <div><label className="block text-sm text-slate-600 mb-1">ยืนยันรหัสผ่าน</label><input type="password" name="confirmPassword" required className="w-full px-3 py-2 border rounded-lg outline-none" /></div>
+                                    <button type="submit" className="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm hover:bg-slate-900">อัปเดตรหัสผ่าน</button>
+                                </form>
+                            </div>
+                            <div className="bg-blue-50 p-6 rounded-xl border border-blue-100"><h3 className="text-lg font-bold text-blue-800 mb-2">System Info</h3><p className="text-sm text-blue-600">Current Login: Admin</p><p className="text-sm text-blue-600">Status: Active</p></div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const LoginScreen = ({ onLogin, onCancel, passwordCheck }) => {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+
+            const handleLogin = (e) => { e.preventDefault(); if (username === 'admin' && password === passwordCheck) { onLogin(); } else { setError('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'); } };
+
+            return (
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8 relative animate-in fade-in zoom-in duration-300">
+                        <button onClick={onCancel} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+                        <div className="text-center mb-8"><div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"><Lock className="w-8 h-8 text-blue-900" /></div><h2 className="text-2xl font-bold text-slate-900">Admin Login</h2><p className="text-slate-500 text-sm">เข้าสู่ระบบจัดการเว็บไซต์</p></div>
+                        {error && <div className="mb-4 bg-red-50 text-red-500 text-sm p-3 rounded-lg text-center">{error}</div>}
+                        <form onSubmit={handleLogin} className="space-y-4">
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">Username</label><input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin" /></div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">Password</label><input type="password" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" /></div>
+                            <button type="submit" className="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-lg transition shadow-md">เข้าสู่ระบบ</button>
+                        </form>
+                        <div className="mt-4 text-center text-xs text-slate-400">Default Password: admin123</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [showLoginModal, setShowLoginModal] = useState(false);
+            const [profile, setProfile] = useState(DEFAULT_PROFILE);
+            const [projects, setProjects] = useState(INITIAL_PROJECTS);
+            const [blogs, setBlogs] = useState(INITIAL_BLOGS);
+            const [messages, setMessages] = useState([{ id: 1, name: "คุณลูกค้า ตัวอย่าง", email: "client@test.com", subject: "สนใจจ้างงาน", message: "สวัสดีครับ สนใจอยากให้ทำเว็บ E-commerce ครับ", date: "17/01/2026", isRead: false }]);
+            const [settings, setSettings] = useState({ password: 'admin123', siteTitle: 'Tiwasak Portfolio' });
+
+            useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+            const handleLogout = () => { if(confirm('ต้องการออกจากระบบ?')) { setIsLoggedIn(false); setActiveTab('home'); } };
+            const handleSendMessage = (msg) => { setMessages([msg, ...messages]); };
+
+            const renderVisitorContent = () => {
+                switch (activeTab) {
+                    case 'home': return <Hero setActiveTab={setActiveTab} profile={profile} />;
+                    case 'about': return <About profile={profile} />;
+                    case 'portfolio': return <Portfolio projects={projects} />;
+                    case 'services': return <Services />;
+                    case 'blog': return <Blog blogs={blogs} />;
+                    case 'contact': return <Contact profile={profile} onSendMessage={handleSendMessage} />;
+                    default: return <Hero setActiveTab={setActiveTab} profile={profile} />;
+                }
+            };
+
+            const renderAdminContent = () => {
+                const commonProps = { projects, setProjects, blogs, setBlogs, messages, setMessages, profile, setProfile, settings, setSettings };
+                let content;
+                switch (activeTab) {
+                    case 'admin-dashboard': content = <AdminDashboard stats={{ projects: projects.length, blogs: blogs.length, newMessages: messages.filter(m=>!m.isRead).length }} />; break;
+                    case 'admin-portfolio': content = <AdminPortfolio {...commonProps} />; break;
+                    case 'admin-blog': content = <AdminBlog {...commonProps} />; break;
+                    case 'admin-messages': content = <AdminMessages {...commonProps} />; break;
+                    case 'admin-settings': content = <AdminSettings {...commonProps} />; break;
+                    default: content = <div className="p-8 text-slate-500">Page not found</div>;
+                }
+                return (
+                    <div className="min-h-screen bg-slate-100 flex font-sans">
+                        <AdminSidebar activePage={activeTab} setActivePage={setActiveTab} onLogout={handleLogout} />
+                        <div className="flex-1 overflow-auto h-screen">
+                            <div className="md:hidden bg-blue-950 text-white p-4 flex justify-between items-center shadow-md"><span className="font-bold">Admin Panel</span><button onClick={handleLogout}><LogOut className="w-5 h-5" /></button></div>
+                            <div className="md:hidden bg-white p-2 flex overflow-x-auto space-x-2 border-b no-scrollbar">{['dashboard', 'portfolio', 'blog', 'messages', 'settings'].map(t => (<button key={t} onClick={() => setActiveTab(`admin-${t}`)} className={`px-3 py-1 text-sm rounded capitalize whitespace-nowrap ${activeTab === `admin-${t}` ? 'bg-blue-900 text-white' : 'bg-slate-100'}`}>{t}</button>))}</div>
+                            {content}
+                        </div>
+                    </div>
+                );
+            };
+
+            if (activeTab.startsWith('admin-')) { if (!isLoggedIn) { setActiveTab('home'); return null; } return renderAdminContent(); }
+
+            return (
+                <div className="min-h-screen bg-white font-sans text-slate-800">
+                    <Navigation activeTab={activeTab} setActiveTab={setActiveTab} isLoggedIn={isLoggedIn} onLoginClick={() => setShowLoginModal(true)} siteTitle={settings.siteTitle} />
+                    {renderVisitorContent()}
+                    {activeTab !== 'home' && <Footer profile={profile} year={new Date().getFullYear()} />}
+                    {showLoginModal && <LoginScreen passwordCheck={settings.password} onLogin={() => { setIsLoggedIn(true); setShowLoginModal(false); setActiveTab('admin-dashboard'); }} onCancel={() => setShowLoginModal(false)} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
